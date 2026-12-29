@@ -1,0 +1,27 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: if [ -f ascii-eye.zip ]; then unzip -o ascii-eye.zip; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Download models
+        run: |
+          base=https://storage.googleapis.com/mediapipe-models
+          mkdir -p app/src/main/assets
+          curl -fL -o app/src/main/assets/face.tflite $base/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite
+          curl -fL -o app/src/main/assets/gesture.task $base/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ascii-eye-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
